@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#C75300"/>
+  <circle cx="256" cy="300" r="150" fill="#6E3E1C"/>
+  <ellipse cx="256" cy="180" rx="150" ry="40" fill="#8A4B1E"/>
+  <ellipse cx="256" cy="180" rx="110" ry="26" fill="#F27A1A"/>
+  <path d="M200 120c-20-30 20-50 0-80M256 120c-20-30 20-50 0-80M312 120c-20-30 20-50 0-80" stroke="#FFF3D6" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <text x="256" y="360" font-family="system-ui,sans-serif" font-weight="900" font-size="120" fill="#FFF3D6" text-anchor="middle">TT</text>
+</svg>
