@@ -1,0 +1,8 @@
+{
+  "appId": "com.aurialtech.tandoortycoon",
+  "appName": "Tandoor Tycoon",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#FFFBF1"
+  }
+}

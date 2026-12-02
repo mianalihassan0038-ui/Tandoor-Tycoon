@@ -1,0 +1,59 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build web + sync Android
+        run: npm run android:sync
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=0.2.${{ github.run_number }}
+          cp app/build/outputs/apk/debug/app-debug.apk ../TandoorTycoon-0.2.${{ github.run_number }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TandoorTycoon-apk
+          path: TandoorTycoon-*.apk
+
+      - name: Publish GitHub Release (download link for phones)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-0.2.${{ github.run_number }}
+          name: Tandoor Tycoon 0.2.${{ github.run_number }} (APK)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: TandoorTycoon-*.apk
+          body: |
+            Android APK (debug build, sideload). Phone pe download karo → install → "Unknown sources" allow karo.
+            Branch: ${{ github.ref_name }} · Commit: ${{ github.sha }}
