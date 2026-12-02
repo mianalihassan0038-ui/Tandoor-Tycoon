@@ -1,0 +1,14 @@
+{
+  "name": "Tandoor Tycoon",
+  "short_name": "Tandoor",
+  "description": "Chai Sort + Serve Rush + apna dhaba banao",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFBF1",
+  "theme_color": "#C75300",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
