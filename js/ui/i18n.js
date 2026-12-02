@@ -56,6 +56,16 @@ const ru = {
   radio: 'Dhaba Radio', shareCard: 'Share card', shareClip: 'Share Clip (15 sec)', shareFail: 'Share your fail', shareText: 'Tandoor Tycoon mein meri chai! Can you do better? ☕🔥',
   making: 'Clip ban rahi hai…', saved: 'Save ho gaya',
   you: 'Tum',
+  minigames: 'Mini-games', minigamesDesc: '30 second ka khel — jeeto to booster main game ke liye', parathaFlip: 'Paratha Flip', kettleTap: 'Kettle Tap',
+  parathaHelp: 'Paratha sunehra ho to PALTO dabao. Kacha ya jala = koi point nahi.', kettleHelp: 'Ubalti kettle pe tap karo, warna chai gir jayegi!',
+  flip: 'PALTO! 🫓', raw: 'Kacha! 😬', burnt: 'Jal gaya! 🔥', miniDone: 'Khel khatam — {n} points', miniFree: 'Aaj ka muft khel',
+  seasonPass: 'Season Pass', seasonEnds: '{n} din baqi', freeTrack: 'Muft', goldTrack: 'Golden', buyGold: 'Golden Pass lo', tierN: 'Tier {n}',
+  goldDesc: 'Sirf sajawat + aasani. Level kabhi pass ke peeche band nahi.', xp: '{n} XP',
+  pets: 'Pets', pet_billi: 'Billi (Mano)', pet_tota: 'Tota (Mithu)', petDesc_billi: 'Khush ho to har shift mein khud customers serve karti hai.', petDesc_tota: 'Khush ho to roz ek muft booster laata hai.',
+  adopt: 'Ghar lao', feed: 'Khilao (40 🪙)', happy: 'Khush 😺', hungry: 'Bhooka 😿', billiServed: '🐈 Mano ne serve kiya!', totaGift: '🦜 Mithu tohfa laya!',
+  challenge: 'Dost ka Challenge', challengeSort: 'Level {l} ko {t} ya kam chaalon mein solve karo', challengeServe: 'Shift {l} mein {t}+ coins kamao',
+  challengeWin: 'Challenge jeet liya! 🏆', challengeLose: 'Thora reh gaya! Dobara try karo', challengeShare: 'Dost ko challenge bhejo',
+  slot_glass: 'Glass', slot_outfit: 'Libaas', slot_truck: 'Truck ka rang', slot_cloth: 'Mez-posh', passOnly: '🎫 Season Pass',
 };
 
 const en = {
@@ -100,6 +110,14 @@ const en = {
   chestEvery5: 'Chest every 5 levels', reward: 'Reward',
   adWatching: 'Ad playing… (demo)', adThanks: 'Reward received!', adLimit: "Today's ads are used up (5/day)",
   interstitial: 'Ad break (demo) — {n}', shareText: 'My chai in Tandoor Tycoon! Can you do better? ☕🔥', making: 'Making clip…', saved: 'Saved', you: 'You',
+  minigamesDesc: '30-second games — win boosters for the main game', parathaHelp: 'Press FLIP when the paratha is golden. Raw or burnt = no point.', kettleHelp: 'Tap a boiling kettle before it spills!',
+  flip: 'FLIP! 🫓', raw: 'Raw! 😬', burnt: 'Burnt! 🔥', miniDone: 'Game over — {n} points', miniFree: "Today's free game",
+  seasonEnds: '{n} days left', freeTrack: 'Free', buyGold: 'Get Golden Pass', goldDesc: 'Cosmetics + convenience only. Levels are never locked behind the pass.',
+  pet_billi: 'Cat (Mano)', pet_tota: 'Parrot (Mithu)', petDesc_billi: 'When happy, serves customers by itself in every shift.', petDesc_tota: 'When happy, brings a free booster every day.',
+  adopt: 'Adopt', feed: 'Feed (40 🪙)', happy: 'Happy 😺', hungry: 'Hungry 😿', billiServed: '🐈 Mano served!', totaGift: '🦜 Mithu brought a gift!',
+  challenge: "Friend's Challenge", challengeSort: 'Solve level {l} in {t} moves or fewer', challengeServe: 'Earn {t}+ coins in shift {l}',
+  challengeWin: 'Challenge won! 🏆', challengeLose: 'So close! Try again', challengeShare: 'Challenge a friend',
+  slot_outfit: 'Outfit', slot_truck: 'Truck paint', slot_cloth: 'Tablecloth',
 };
 
 const ur = {

@@ -8,10 +8,11 @@ import { mulberry32, shuffle } from '../core/rng.js';
 
 export function renderSort(app, main, params = {}) {
   const st = app.state;
-  const daily = !!params.daily;
+  const challenge = params.challenge || null;
+  const daily = !!params.daily || !!challenge; // challenge & daily never touch level progress
   const track = st.sort;
   let pity = !daily && track.fails >= 3;
-  let lvl = daily ? S.buildDailyChallenge(dateKey(app.now())) : S.buildSortLevel(track.level, { pity });
+  let lvl = challenge ? S.buildSortLevel(challenge.level) : params.daily ? S.buildDailyChallenge(dateKey(app.now())) : S.buildSortLevel(track.level, { pity });
   let tubes = lvl.tubes.slice();
   let history = [];
   let replay = [];
@@ -28,12 +29,12 @@ export function renderSort(app, main, params = {}) {
   const banner = h('div', { class: 'banner hidden' });
   const bar = h('div', { class: 'booster-bar' });
 
-  const label = daily ? '📅 ' + t('dailyChallenge') : t('level', { n: track.level });
+  const label = challenge ? '🤝 ' + t('level', { n: challenge.level }) + ' ≤' + challenge.target : daily ? '📅 ' + t('dailyChallenge') : t('level', { n: track.level });
   const tag = lvl.boss ? h('span', { class: 'badge boss' }, t('boss')) : lvl.hard ? h('span', { class: 'badge hard' }, t('hard')) : lvl.recovery ? h('span', { class: 'badge easy' }, t('recovery')) : null;
   main.append(
     h('div', { class: 'game-top' },
       h('button', { class: 'btn-icon', onclick: () => app.go('home'), 'aria-label': t('back') }, '←'),
-      h('div', { class: 'game-title' }, h('b', {}, '🧪 ' + label), tag),
+      h('div', { class: 'game-title' }, h('b', {}, (challenge ? '' : '🧪 ') + label), tag),
       status),
     board, banner, bar);
 
@@ -234,7 +235,8 @@ export function renderSort(app, main, params = {}) {
     const coins = daily ? 60 : 15 + stars * 5 + Math.floor(track.level / 2);
     app.lastSortReplay = { tubes: lvl.tubes.slice(), moves: replay.slice(), cap: lvl.capacity, level: daily ? 0 : track.level };
     board.classList.add('solved');
-    setTimeout(() => app.onLevelResult(daily ? 'daily' : 'sort', { win: true, stars, coins, level: daily ? 0 : track.level, boss: lvl.boss }), 700);
+    if (challenge) return setTimeout(() => app.onChallengeResult(challenge, moves), 700);
+    setTimeout(() => app.onLevelResult(daily ? 'daily' : 'sort', { win: true, stars, coins, moves, level: daily ? 0 : track.level, boss: lvl.boss }), 700);
   }
 
   render();

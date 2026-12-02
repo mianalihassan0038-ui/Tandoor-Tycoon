@@ -6,6 +6,9 @@ import { spinStatus } from '../core/daily.js';
 import { currentTheme } from '../core/liveops.js';
 import { dhabaScene } from './dhabaView.js';
 import * as P from './panels.js';
+import { openMinigamePicker } from './minigames.js';
+import { seasonTier } from '../core/season.js';
+import { dateKey } from '../core/time.js';
 
 export function renderHome(app, main) {
   const s = app.state;
@@ -39,11 +42,26 @@ export function renderHome(app, main) {
       feat('📱', t('streetside'), () => P.openStreetside(app)),
       feat('🏆', t('league'), () => P.openLeague(app)),
       feat(theme.emoji, t('event'), () => P.openEvent(app)),
+      feat('🎫', t('seasonPass'), () => P.openSeason(app), (s.season.claimedFree.length < seasonTier(s.season.xp)) || null),
+      feat('🥞', t('minigames'), () => playMini(app), s.minigame.day !== dateKey(now)),
+      feat('🐾', t('pets'), () => P.openPets(app)),
       feat('🛒', t('shop'), () => P.openShop(app), starter ? '!' : null),
       feat('⚙️', t('settings'), () => P.openSettings(app)),
     ),
     radioTicker(app),
   );
+}
+
+function playMini(app) {
+  const s = app.state;
+  const today = dateKey(app.now());
+  const back = () => app.go('home');
+  if (s.minigame.day !== today) {
+    s.minigame.day = today;
+    app.save();
+    return openMinigamePicker(app, back);
+  }
+  app.watchAd(() => openMinigamePicker(app, back));
 }
 
 function radioTicker(app) {

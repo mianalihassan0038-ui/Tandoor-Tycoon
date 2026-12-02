@@ -4,6 +4,8 @@ import { defaultCollection, defaultRegulars, drawCard } from './collection.js';
 import { defaultDaily, defaultMissions, defaultSpin, trackMission } from './daily.js';
 import { defaultEvent, defaultLeague, defaultStreetside } from './liveops.js';
 import { defaultShop, defaultAds } from './monetization.js';
+import { defaultSeason } from './season.js';
+import { defaultPets } from './pets.js';
 
 export const SAVE_KEY = 'tandoor-tycoon-save-v1';
 
@@ -36,6 +38,10 @@ export function defaultState(now = Date.now()) {
     shop: defaultShop(),
     ads: defaultAds(),
     dailyChallenge: { day: null, done: false },
+    season: defaultSeason(),
+    pets: defaultPets(),
+    minigame: { day: null, freePlayed: false, pending: 0 },
+    challenges: { beaten: [] },
     settings: { sound: true, haptics: true },
     stats: { served: 0, perfect: 0, sortWins: 0, shiftWins: 0, coinsEarned: 0 },
   };
@@ -82,6 +88,7 @@ export function grant(state, reward, rand = Math.random) {
     state.totalStars += reward.stars;
   }
   for (const [k, v] of Object.entries(reward.boosters || {})) state.boosters[k] = (state.boosters[k] || 0) + v;
+  if (reward.cosmetic && !state.shop.owned.includes(reward.cosmetic)) state.shop.owned.push(reward.cosmetic);
   if (reward.card) out.cards.push(drawCard(state, rand, reward.card === true ? null : reward.card));
   for (let i = 0; i < (reward.cards || 0); i++) out.cards.push(drawCard(state, rand));
   return out;

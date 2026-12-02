@@ -7,6 +7,9 @@ import { CARDS, SETS, setStatus, claimSet, REGULARS, BEAT_AT } from '../core/col
 import { leagueTable, TIERS, refreshEvent, EVENT_MILESTONES, claimEventMilestone, currentTheme, EVENT_THEMES } from '../core/liveops.js';
 import { PRODUCTS, COSMETICS } from '../core/monetization.js';
 import { defaultState } from '../core/state.js';
+import { refreshSeason, seasonInfo, seasonTier, claimSeasonReward, FREE_TRACK, GOLD_TRACK, TIERS as PASS_TIERS, XP_PER_TIER, GOLD_PRICE, addSeasonXp } from '../core/season.js';
+import { PETS, FEED_COST, adoptPet, feedPet, isHappy } from '../core/pets.js';
+import { dateKey } from '../core/time.js';
 
 const rerender = (app) => app.screen === 'home' && app.go('home');
 
@@ -45,6 +48,7 @@ export function openMissions(app) {
     h('div', { class: 'progress small' }, h('div', { class: 'progress-fill', style: { width: (m.progress / m.goal) * 100 + '%' } }), h('span', {}, `${m.progress}/${m.goal}`)),
     m.claimed ? h('span', { class: 'maxed' }, '✓') : h('button', { class: 'btn small', disabled: m.progress < m.goal, onclick: () => {
       const r = claimMission(s, key, i);
+      if (r) addSeasonXp(s, app.now(), key === 'weekly' ? 120 : 50);
       if (r) app.rewardModal(t('missions'), r, { onClose: () => openMissions(app) });
     } }, t('claim'))));
   app.modal(h('div', { class: 'modal-body' },
@@ -194,17 +198,20 @@ export function openShop(app) {
       s.coins -= price; s.boosters[k] = (s.boosters[k] || 0) + 1; app.refreshHeader(); app.save(); sfx.chaching(); openShop(app);
     } }, icon, h('small', {}, t(k === 'kettle' ? 'extraKettle' : k)), h('i', { class: 'count' }, s.boosters[k] || 0), h('small', {}, '🪙' + price)))),
     h('h3', {}, t('cosmetics')),
-    h('div', { class: 'booster-shop' }, COSMETICS.map((c) => {
-      const owned = s.shop.owned.includes(c.id);
-      const equipped = Object.values(s.shop.equipped).includes(c.id);
-      return h('button', { class: 'booster' + (equipped ? ' active' : ''), onclick: () => {
-        if (owned) { s.shop.equipped[c.id.startsWith('glass') ? 'glass' : 'outfit'] = c.id; app.save(); return openShop(app); }
-        const cur = c.gems ? 'gems' : 'coins';
-        const price = c.gems || c.coins;
-        if (s[cur] < price) return app.toast((c.gems ? '💎' : '🪙') + price);
-        s[cur] -= price; s.shop.owned.push(c.id); app.refreshHeader(); app.save(); sfx.perfect(); openShop(app);
-      } }, c.emoji, h('small', {}, owned ? (equipped ? t('equipped') : t('equip')) : c.gems ? '💎' + c.gems : '🪙' + c.coins));
-    }))));
+    ['glass', 'outfit', 'truck', 'cloth'].map((slot) => [
+      h('h4', { class: 'slot-title' }, t('slot_' + slot)),
+      h('div', { class: 'booster-shop' }, COSMETICS.filter((c) => c.slot === slot).map((c) => {
+        const owned = s.shop.owned.includes(c.id);
+        const equipped = s.shop.equipped[slot] === c.id;
+        const label = owned ? (equipped ? t('equipped') : t('equip')) : c.pass ? t('passOnly') : c.gems ? '💎' + c.gems : '🪙' + c.coins;
+        return h('button', { class: 'booster' + (equipped ? ' active' : ''), disabled: !owned && c.pass, onclick: () => {
+          if (owned) { s.shop.equipped[slot] = equipped && slot !== 'glass' ? null : c.id; app.save(); return openShop(app); }
+          const cur = c.gems ? 'gems' : 'coins';
+          const price = c.gems || c.coins;
+          if (s[cur] < price) return app.toast((c.gems ? '💎' : '🪙') + price);
+          s[cur] -= price; s.shop.owned.push(c.id); s.shop.equipped[slot] = c.id; app.refreshHeader(); app.save(); sfx.perfect(); openShop(app);
+        } }, c.emoji, h('small', {}, label));
+      }))])));
 }
 
 // ---------- Settings ----------
@@ -219,4 +226,56 @@ export function openSettings(app) {
     h('hr'),
     h('button', { class: 'btn btn-ghost danger', onclick: () => { if (confirm(t('resetConfirm'))) { app.state = defaultState(app.now()); app.save(); location.reload(); } } }, t('resetProgress')),
     h('p', { class: 'muted small center' }, 'Tandoor Tycoon v0.1 · offline-first')));
+}
+
+// ---------- Season Pass ----------
+export function openSeason(app) {
+  const s = app.state;
+  const now = app.now();
+  const season = refreshSeason(s, now);
+  const info = seasonInfo(now);
+  const tier = seasonTier(season.xp);
+  const daysLeft = Math.max(1, Math.ceil((info.endsAt - now) / 86400000));
+  const cosmeticLabel = (r) => (r.cosmetic ? (COSMETICS.find((c) => c.id === r.cosmetic)?.emoji || '🎁') + ' ' + t('slot_' + COSMETICS.find((c) => c.id === r.cosmetic)?.slot) : rewardText(r));
+  const cell = (track, i) => {
+    const r = (track === 'gold' ? GOLD_TRACK : FREE_TRACK)[i];
+    const claimedList = track === 'gold' ? season.claimedGold : season.claimedFree;
+    const done = claimedList.includes(i);
+    const reachable = i < tier && (track === 'free' || season.gold);
+    return h('button', { class: 'pass-cell ' + track + (done ? ' done' : '') + (reachable && !done ? ' ready' : ''), disabled: !reachable || done, onclick: () => {
+      const rw = claimSeasonReward(s, track, i);
+      if (rw) app.rewardModal(t('seasonPass'), rw.cosmetic ? { ...rw } : rw, { text: rw.cosmetic ? cosmeticLabel(rw) : '', onClose: () => openSeason(app) });
+    } }, done ? '✓' : (track === 'gold' && !season.gold ? '🔒 ' : '') + cosmeticLabel(r));
+  };
+  app.modal(h('div', { class: 'modal-body' },
+    h('h2', {}, '🎫 ' + t('seasonPass') + ' — ' + info.theme.emoji + ' ' + t('ev_' + info.theme.id)),
+    h('p', { class: 'muted small' }, t('seasonEnds', { n: daysLeft }) + ' · ' + t('xp', { n: season.xp })),
+    h('div', { class: 'progress' }, h('div', { class: 'progress-fill', style: { width: (season.xp / (PASS_TIERS * XP_PER_TIER)) * 100 + '%' } }), h('span', {}, t('tierN', { n: tier }) + ' / ' + PASS_TIERS)),
+    season.gold ? null : h('div', { class: 'offer' }, h('b', {}, '✨ ' + t('goldTrack')), h('small', {}, t('goldDesc')),
+      h('button', { class: 'btn', onclick: () => {
+        if (!confirm(t('demoPurchase') + `\n\n${GOLD_PRICE.price}`)) return;
+        season.gold = true; s.shop.payer = true; app.save(); openSeason(app);
+      } }, t('buyGold') + ' · ' + GOLD_PRICE.price)),
+    h('div', { class: 'pass-grid' },
+      h('b', {}, '#'), h('b', {}, t('freeTrack')), h('b', {}, '✨ ' + t('goldTrack')),
+      Array.from({ length: PASS_TIERS }, (_, i) => [h('span', { class: 'pass-n' + (i < tier ? ' on' : '') }, i + 1), cell('free', i), cell('gold', i)]))));
+}
+
+// ---------- Pets ----------
+export function openPets(app) {
+  const s = app.state;
+  const now = app.now();
+  app.modal(h('div', { class: 'modal-body' },
+    h('h2', {}, '🐾 ' + t('pets')),
+    PETS.map((p) => {
+      const owned = s.pets.owned.includes(p.id);
+      const happy = owned && isHappy(s, p.id, now);
+      const fedToday = s.pets.fed[p.id] === dateKey(now);
+      return h('div', { class: 'regular' },
+        h('div', { class: 'reg-head' }, h('span', { class: 'big-emoji small' + (happy ? ' bounce-soft' : '') }, p.emoji),
+          h('div', {}, h('b', {}, t('pet_' + p.id)), h('div', { class: 'muted small' }, t('petDesc_' + p.id)), owned ? h('div', {}, happy ? t('happy') : t('hungry')) : null)),
+        owned
+          ? h('button', { class: 'btn small', disabled: fedToday, onclick: () => { if (feedPet(s, p.id, now)) { sfx.pop(); app.refreshHeader(); app.save(); openPets(app); } else app.toast('🪙 ' + FEED_COST); } }, fedToday ? '✓ ' + t('happy') : t('feed'))
+          : h('button', { class: 'btn small', onclick: () => { if (adoptPet(s, p.id)) { sfx.perfect(); feedPet(s, p.id, now); app.refreshHeader(); app.save(); openPets(app); } else app.toast('🪙 ' + p.cost); } }, t('adopt') + ' · 🪙' + p.cost));
+    })));
 }

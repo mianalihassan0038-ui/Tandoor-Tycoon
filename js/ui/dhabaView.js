@@ -6,6 +6,9 @@ import { ZONES, MAX_TIER, itemTier, tierCost, upgradeItem, zoneProgress, isZoneC
 import { trackMission } from '../core/daily.js';
 import { addPost } from '../core/liveops.js';
 import { shareGlowUp } from './share.js';
+import { COSMETICS } from '../core/monetization.js';
+import { PETS } from '../core/pets.js';
+import { currentTheme } from '../core/liveops.js';
 
 const POS = [
   { left: '12%', bottom: '30%' }, { left: '34%', bottom: '24%' }, { left: '58%', bottom: '14%' },
@@ -21,6 +24,18 @@ export function dhabaScene(state, zi, mini = false) {
     const el = h('div', { class: 'scene-item tier-' + tier, style: POS[i] }, it.emoji);
     scene.append(el);
   });
+  const eq = state.shop.equipped || {};
+  const cos = (slot) => COSMETICS.find((c) => c.id === eq[slot]);
+  const truck = cos('truck');
+  if (truck) scene.querySelectorAll('.scene-item')[5].style.filter = `hue-rotate(${truck.hue}deg) saturate(1.6)`;
+  const cloth = cos('cloth');
+  if (cloth) scene.append(h('div', { class: 'scene-cloth', style: { background: `repeating-linear-gradient(45deg, ${cloth.color} 0 8px, #fff3 8px 12px)` } }));
+  const outfit = cos('outfit');
+  scene.append(h('div', { class: 'scene-chaiwala' }, '🧑🏽‍🍳', outfit ? h('span', { class: 'outfit' }, outfit.emoji) : null));
+  const pet = (state.pets?.owned || []).map((id) => PETS.find((p) => p.id === id).emoji).join('');
+  if (pet) scene.append(h('div', { class: 'scene-pet' }, pet));
+  const theme = currentTheme(Date.now());
+  if (theme.id !== 'chaiCup') scene.append(h('div', { class: 'scene-festival' }, theme.emoji + theme.emoji + theme.emoji));
   const lights = itemTier(state.dhaba, z.items[4].id);
   if (lights > 0) scene.append(h('div', { class: 'scene-lights' }, '✨'.repeat(lights * 4)));
   return scene;

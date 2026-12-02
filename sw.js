@@ -1,11 +1,11 @@
 // Offline-first: cache the whole (small) game on install, serve cache-first.
-const CACHE = 'tandoor-tycoon-v1';
+const CACHE = 'tandoor-tycoon-v2';
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon.svg',
   'js/main.js', 'js/ui/app.js', 'js/ui/homeView.js', 'js/ui/sortView.js', 'js/ui/serveView.js', 'js/ui/dhabaView.js',
-  'js/ui/panels.js', 'js/ui/share.js', 'js/ui/audio.js', 'js/ui/dom.js', 'js/ui/i18n.js',
+  'js/ui/panels.js', 'js/ui/share.js', 'js/ui/minigames.js', 'js/ui/audio.js', 'js/ui/dom.js', 'js/ui/i18n.js',
   'js/core/rng.js', 'js/core/time.js', 'js/core/sortEngine.js', 'js/core/serveEngine.js', 'js/core/meta.js',
-  'js/core/collection.js', 'js/core/daily.js', 'js/core/liveops.js', 'js/core/monetization.js', 'js/core/state.js',
+  'js/core/collection.js', 'js/core/daily.js', 'js/core/liveops.js', 'js/core/monetization.js', 'js/core/state.js', 'js/core/season.js', 'js/core/pets.js',
 ];
 
 self.addEventListener('install', (e) => {

@@ -14,12 +14,21 @@ export const PRODUCTS = {
 
 // Cosmetics: earned with coins OR gems; never change gameplay stats.
 export const COSMETICS = [
-  { id: 'glassClassic', emoji: '🥛', coins: 0 },
-  { id: 'glassCutting', emoji: '🥃', coins: 600 },
-  { id: 'glassKulhad', emoji: '🏺', coins: 1200 },
-  { id: 'glassGold', emoji: '🏆', gems: 40 },
-  { id: 'outfitKurta', emoji: '👕', coins: 900 },
-  { id: 'outfitWaistcoat', emoji: '🦺', gems: 30 },
+  { id: 'glassClassic', slot: 'glass', emoji: '🥛', coins: 0 },
+  { id: 'glassCutting', slot: 'glass', emoji: '🥃', coins: 600 },
+  { id: 'glassKulhad', slot: 'glass', emoji: '🏺', coins: 1200 },
+  { id: 'glassGold', slot: 'glass', emoji: '🏆', gems: 40 },
+  { id: 'glassGoldRim', slot: 'glass', emoji: '🌟', pass: true },
+  { id: 'outfitKurta', slot: 'outfit', emoji: '👕', coins: 900 },
+  { id: 'outfitWaistcoat', slot: 'outfit', emoji: '🦺', gems: 30 },
+  { id: 'outfitSherwani', slot: 'outfit', emoji: '🤵🏽', pass: true },
+  { id: 'truckPaintRed', slot: 'truck', emoji: '🟥', coins: 800, hue: 0 },
+  { id: 'truckPaintBlue', slot: 'truck', emoji: '🟦', coins: 800, hue: 200 },
+  { id: 'truckPaintGreen', slot: 'truck', emoji: '🟩', coins: 800, hue: 100 },
+  { id: 'truckPaintGold', slot: 'truck', emoji: '🟨', pass: true, hue: 45 },
+  { id: 'clothAjrak', slot: 'cloth', emoji: '🟫', coins: 700, color: '#8B1E1E' },
+  { id: 'clothPhulkari', slot: 'cloth', emoji: '🌸', coins: 1100, color: '#E9A23B' },
+  { id: 'clothNeel', slot: 'cloth', emoji: '🔷', gems: 20, color: '#1F4FA8' },
 ];
 
 export function defaultShop() {

@@ -6,9 +6,12 @@ import { ZONES, itemTier } from '../core/meta.js';
 const W = 540;
 const H = 960;
 
-function link(kind, level) {
-  const base = location.origin + location.pathname;
-  return level ? `${base}?challenge=${kind}-${level}` : base;
+// Web build is served from GitHub Pages; the APK links there too so friends can play in a browser.
+export const WEB_URL = 'https://mianalihassan0038-ui.github.io/Tandoor-Tycoon/';
+function link(ch) {
+  const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const base = native || location.protocol === 'file:' ? WEB_URL : location.origin + location.pathname;
+  return ch && ch.level && ch.target ? `${base}?challenge=${ch.kind}-${ch.level}&target=${ch.target}` : base;
 }
 
 function bg(ctx, c1 = '#FFB347', c2 = '#C75300') {
@@ -30,9 +33,9 @@ function watermark(ctx) {
   ctx.fillText(t('shareText').slice(0, 48), W / 2, H - 20);
 }
 
-async function deliver(app, blob, name) {
+async function deliver(app, blob, name, ch = null) {
   const file = new File([blob], name, { type: blob.type });
-  const text = t('shareText') + ' ' + link('', 0);
+  const text = t('shareText') + ' ' + link(ch);
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], text });
@@ -128,11 +131,12 @@ async function sortClip(app, replay) {
   return new Blob(chunks, { type: type.split(';')[0] });
 }
 
-export async function shareLevelCard(app, kind, res, fail = false) {
+export async function shareLevelCard(app, kind, res, fail = false, chOverride = null) {
+  const ch = chOverride || (kind === 'serve' ? { kind, level: res.level, target: res.score } : kind === 'sort' && res.moves ? { kind, level: res.level, target: res.moves } : null);
   if (!fail && kind !== 'serve' && app.lastSortReplay && app.lastSortReplay.moves.length) {
     app.toast('🎬 ' + t('making'), 3000);
     const blob = await sortClip(app, app.lastSortReplay);
-    if (blob) return deliver(app, blob, 'tandoor-tycoon-sort.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'));
+    if (blob) return deliver(app, blob, 'tandoor-tycoon-sort.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'), ch);
   }
   const c = canvas();
   const ctx = c.getContext('2d');
@@ -150,7 +154,7 @@ export async function shareLevelCard(app, kind, res, fail = false) {
   ctx.font = 'bold 32px system-ui, sans-serif';
   ctx.fillText('Can you do better?', W / 2, 740);
   watermark(ctx);
-  c.toBlob((b) => deliver(app, b, 'tandoor-tycoon.png'), 'image/png');
+  c.toBlob((b) => deliver(app, b, 'tandoor-tycoon.png', fail ? null : ch), 'image/png');
 }
 
 /** Before/after Dhaba Glow-Up card. */

@@ -165,3 +165,37 @@ test('save/load roundtrip with defaults merged', () => {
   assert.equal(back.boosters.hint, 4);
   assert.equal(back.collection.cards.sher, 1);
 });
+
+import * as SP from '../js/core/season.js';
+import * as PT from '../js/core/pets.js';
+
+test('season pass: free track for all, gold needs purchase, resets per season', () => {
+  const s = defaultState(T0);
+  SP.refreshSeason(s, T0);
+  SP.addSeasonXp(s, T0, 350);
+  assert.equal(SP.seasonTier(s.season.xp), 3);
+  assert.ok(SP.claimSeasonReward(s, 'free', 0));
+  assert.equal(SP.claimSeasonReward(s, 'free', 0), null);
+  assert.equal(SP.claimSeasonReward(s, 'free', 3), null); // not reached
+  assert.equal(SP.claimSeasonReward(s, 'gold', 0), null);
+  s.season.gold = true;
+  assert.ok(SP.claimSeasonReward(s, 'gold', 0));
+  SP.refreshSeason(s, T0 + 30 * DAY);
+  assert.equal(s.season.xp, 0);
+  assert.equal(s.season.gold, false);
+});
+
+test('pets: bought with coins, fed daily, one missed day forgiven', () => {
+  const s = defaultState(T0);
+  s.coins = 5000;
+  assert.equal(PT.adoptPet(s, 'billi'), true);
+  assert.equal(PT.serveHelperActive(s, T0), false);
+  assert.equal(PT.feedPet(s, 'billi', T0), true);
+  assert.equal(PT.feedPet(s, 'billi', T0), false);
+  assert.equal(PT.serveHelperActive(s, T0 + DAY), true);
+  assert.equal(PT.serveHelperActive(s, T0 + 3 * DAY), false);
+  PT.adoptPet(s, 'tota');
+  PT.feedPet(s, 'tota', T0);
+  assert.ok(PT.petGift(s, T0, mulberry32(1)));
+  assert.equal(PT.petGift(s, T0, mulberry32(1)), null);
+});

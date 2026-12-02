@@ -50,6 +50,29 @@ npm test   # node --test — game rules, solver, economy, daily loop, monetizati
 Difficulty rhythm: hard every 10, boss every 25, easy "recovery" level right after.
 Pity ("Ammi ki madad"): 2 fails → free Hint, 3 fails → easier board / more patience.
 
+## V2 additions (offline-friendly ones)
+
+| V2 item | Where |
+|---|---|
+| Season Pass: 4-week seasons, 20 tiers, free track + Golden track (cosmetics/convenience only, demo purchase) | `js/core/season.js`, `openSeason` |
+| Mini-games: Paratha Flip + Kettle Tap (30 sec), after every 3 shift wins + 1 free/day | `js/ui/minigames.js` |
+| Pets: Mano the cat auto-serves during shifts, Mithu the parrot brings a daily booster (coins only) | `js/core/pets.js`, `openPets` |
+| Friend Challenge links: `?challenge=sort-12&target=30`, both get rewarded | `js/ui/app.js`, `js/ui/share.js` |
+| Deeper customisation: glass, outfit, truck paint, tablecloth slots shown in the dhaba | `js/core/monetization.js`, `dhabaScene` |
+| Festival decor in the dhaba during the active event | `dhabaScene` |
+
+Not done (need a server / player base first, as the plan says): guilds, live co-op, real online
+leaderboard, referral tracking, offerwall/D2C store, IP collabs.
+
+## Android APK
+
+- `capacitor.config.json` + `android/` (Capacitor 7). Portrait only, own icon and splash, Android back button.
+- Every push builds a debug APK on GitHub Actions (`.github/workflows/android.yml`) and publishes it as a
+  **pre-release** under Releases → download on the phone → install (allow "unknown sources").
+- Local build (needs Android SDK): `npm run android:sync && cd android && ./gradlew assembleDebug`.
+- Icons/splash: `node scripts/android-assets.cjs` (uses Playwright).
+- For Play Store later: create a release keystore and build `bundleRelease` (AAB).
+
 ## Not real yet (on purpose)
 
 - **Ads and purchases are demo stubs.** The rules are real; the provider is a 3-second fake ad and a confirm box.

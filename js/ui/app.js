@@ -13,6 +13,22 @@ import { renderSort } from './sortView.js';
 import { renderServe } from './serveView.js';
 import { renderDhaba } from './dhabaView.js';
 import { shareLevelCard } from './share.js';
+import { refreshSeason, addSeasonXp } from '../core/season.js';
+import { petGift } from '../core/pets.js';
+import { openMinigamePicker } from './minigames.js';
+
+function parseChallenge() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const m = /^(sort|serve)-(\d+)$/.exec(q.get('challenge') || '');
+    const target = parseInt(q.get('target'), 10);
+    if (!m || !target) return null;
+    history.replaceState(null, '', location.pathname);
+    return { kind: m[1], level: Math.min(500, parseInt(m[2], 10)), target };
+  } catch {
+    return null;
+  }
+}
 
 export const app = {
   state: null,
@@ -31,6 +47,8 @@ export const app = {
     refreshMissions(s, this.now());
     refreshEvent(s, this.now());
     const league = refreshLeague(s, this.now());
+    refreshSeason(s, this.now());
+    this.pendingChallenge = parseChallenge();
     this.root = document.getElementById('app');
     this.go(!s.tutorialDone && s.sort.level === 1 ? 'sort' : 'home');
     this.startupPopups(league, prevSeen);
@@ -66,7 +84,10 @@ export const app = {
       league.lastResult.seen = true;
       if (league.lastResult.promoted) queue.push(() => this.toast(t('promoted')));
     }
+    const gift = petGift(s, now, this.rand);
+    if (gift) queue.push(() => this.rewardModal(t('totaGift'), gift));
     if (!s.tutorialDone && s.sort.level === 1) queue.push(() => this.ammi(t('tut1')));
+    if (this.pendingChallenge) queue.push(() => this.challengeModal(this.pendingChallenge));
     const run = () => {
       const f = queue.shift();
       if (f) {
@@ -288,8 +309,10 @@ export const app = {
     if (kind !== 'daily') track.best[res.level] = Math.max(prevBest, res.stars);
     // Stars only count the improvement → replaying for 3★ is worth it, farming is not.
     grant(s, { stars: newStars, coins: res.coins });
+    addSeasonXp(s, now, kind === 'serve' ? 30 + res.stars * 10 : kind === 'daily' ? 40 : 20 + res.stars * 5);
     if (kind === 'serve') {
       s.stats.shiftWins++;
+      s.minigame.pending = (s.minigame.pending || 0) + 1;
       trackMission(s, 'shiftWin');
       s.league.score += res.score;
       addEventPoints(s, now, res.score);
@@ -309,6 +332,10 @@ export const app = {
     }
     const extras = [];
     if (kind !== 'daily' && res.level === track.level - 1 && chestDue(s.levelsCleared)) extras.push('chest');
+    if (kind === 'serve' && s.minigame.pending >= 3) {
+      s.minigame.pending = 0;
+      extras.push('minigame');
+    }
     if (res.stars === 3 || res.boss) {
       const treat = addPost(s, now, kind === 'serve' ? 'rush' : 'sort', { level: res.level });
       if (treat) extras.push(['treat', treat]);
@@ -328,7 +355,8 @@ export const app = {
       this.closeModal(true);
       const steps = [];
       for (const ex of res.extras || []) {
-        if (ex === 'chest') steps.push((next) => this.rewardModal(t('chest'), { coins: 100, boosters: { [['hint', 'undo', 'freeze', 'kettle'][Math.floor(this.rand() * 4)]]: 1 }, card: true }, { text: t('chestEvery5'), onClose: next }));
+        if (ex === 'minigame') steps.push((next) => openMinigamePicker(this, next));
+        else if (ex === 'chest') steps.push((next) => this.rewardModal(t('chest'), { coins: 100, boosters: { [['hint', 'undo', 'freeze', 'kettle'][Math.floor(this.rand() * 4)]]: 1 }, card: true }, { text: t('chestEvery5'), onClose: next }));
         else if (ex[0] === 'treat') steps.push((next) => this.rewardModal('🎉 ' + t('followers', { n: ex[1].treat }), ex[1].reward, { text: t('streetside'), onClose: next }));
       }
       for (const st of res.stories || []) steps.push((next) => this.storyModal(st, next));
@@ -387,6 +415,39 @@ export const app = {
   recordRegularServe(regId) {
     const beat = serveRegular(this.state, regId);
     return beat;
+  },
+
+  // ---------- Friend Challenge (deep link: ?challenge=sort-12&target=30) ----------
+  challengeModal(ch) {
+    const text = ch.kind === 'sort' ? t('challengeSort', { l: ch.level, t: ch.target }) : t('challengeServe', { l: ch.level, t: ch.target });
+    const box = h('div', { class: 'modal-body center' },
+      h('h2', {}, '🤝 ' + t('challenge')),
+      h('div', { class: 'big-emoji' }, ch.kind === 'sort' ? '🧪' : '☕'),
+      h('p', {}, text),
+      h('div', { class: 'col' },
+        h('button', { class: 'btn btn-big', onclick: () => { this.closeModal(true); this._afterModal = null; this.go(ch.kind, { challenge: ch }); } }, t('play')),
+        h('button', { class: 'btn btn-ghost', onclick: () => this.closeModal() }, t('close'))));
+    this.modal(box, { dismissable: false });
+  },
+
+  onChallengeResult(ch, value) {
+    const s = this.state;
+    const won = ch.kind === 'sort' ? value <= ch.target : value >= ch.target;
+    const id = `${ch.kind}-${ch.level}-${ch.target}`;
+    const first = won && !s.challenges.beaten.includes(id);
+    if (first) s.challenges.beaten.push(id);
+    won ? sfx.win() : sfx.fail();
+    const mine = { kind: ch.kind, level: ch.level, target: value };
+    const box = h('div', { class: 'modal-body center' },
+      h('h2', {}, won ? t('challengeWin') : t('challengeLose')),
+      h('p', {}, (ch.kind === 'sort' ? t('moves', { n: value }) : '🪙 ' + value) + '  vs  ' + ch.target),
+      h('div', { class: 'col' },
+        first ? h('button', { class: 'btn btn-big', onclick: () => this.rewardModal(t('challengeWin'), { coins: 150, gems: 5 }, { onClose: () => this.go('home') }) }, t('claim')) : null,
+        !won ? h('button', { class: 'btn btn-big', onclick: () => { this.closeModal(true); this.go(ch.kind, { challenge: ch }); } }, '🔄 ' + t('retry')) : null,
+        h('button', { class: 'btn btn-ghost', onclick: () => shareLevelCard(this, ch.kind, { level: ch.level, stars: won ? 3 : 1, score: ch.kind === 'serve' ? value : 0 }, false, mine) }, '📤 ' + t('challengeShare')),
+        h('button', { class: 'btn btn-ghost', onclick: () => { this.closeModal(true); this.go('home'); } }, t('back'))));
+    this.modal(box, { dismissable: false });
+    this.save();
   },
 
   calendarBadge() {

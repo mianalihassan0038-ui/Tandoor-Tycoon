@@ -7,14 +7,16 @@ import { CHAI_COLORS, colorOf } from '../core/sortEngine.js';
 import { dhabaBonuses } from '../core/meta.js';
 import { unlockedRegulars, collectionTipBonus } from '../core/collection.js';
 import { trackMission } from '../core/daily.js';
+import { serveHelperActive, AUTO_SERVE_EVERY } from '../core/pets.js';
 
 const FACES = ['👨🏽', '👩🏽', '🧔🏽', '👳🏽‍♂️', '🧕🏽', '👴🏽', '👵🏽', '👨🏽‍🦱', '👦🏽', '👧🏽'];
 
-export function renderServe(app, main) {
+export function renderServe(app, main, params = {}) {
   const st = app.state;
   const track = st.serve;
-  const level = track.level;
-  const pity = track.fails >= 3;
+  const challenge = params.challenge || null;
+  const level = challenge ? challenge.level : track.level;
+  const pity = !challenge && track.fails >= 3;
   const menuCount = Math.min(CHAI_COLORS.length, 2 + Math.floor(level / 3));
   const menu = CHAI_COLORS.slice(0, menuCount).map((c) => c.id);
   const cfg = V.serveShiftConfig(level, { pity, menu });
@@ -43,6 +45,8 @@ export function renderServe(app, main) {
   let raf = 0;
   let last = performance.now();
   const stories = [];
+  const helper = serveHelperActive(st, app.now());
+  let helperIn = AUTO_SERVE_EVERY;
 
   // ---------- DOM ----------
   const timerText = h('b', { class: 'timer' });
@@ -64,7 +68,7 @@ export function renderServe(app, main) {
   main.append(
     h('div', { class: 'game-top' },
       h('button', { class: 'btn-icon', onclick: () => app.go('home'), 'aria-label': t('back') }, '←'),
-      h('div', { class: 'game-title' }, h('b', {}, '☕ ' + t('shift', { n: level })), tag),
+      h('div', { class: 'game-title' }, h('b', {}, (challenge ? '🤝 ' : '☕ ') + t('shift', { n: level }) + (challenge ? ' ≥' + challenge.target : '')), tag),
       timerText),
     h('div', { class: 'timebar' }, timeBar),
     h('div', { class: 'serve-hud' }, scoreEl, comboEl),
@@ -277,6 +281,18 @@ export function renderServe(app, main) {
       if (freezeLeft > 0) freezeLeft -= dt;
       spawnIn -= dt;
       if (spawnIn <= 0) { spawn(); spawnIn = cfg.spawnEvery; }
+      if (helper && (helperIn -= dt) <= 0) {
+        helperIn = AUTO_SERVE_EVERY;
+        const c = seats.filter(Boolean).sort((a, b) => a.left - b.left)[0];
+        if (c) {
+          const coins = V.serveCoins({ grade: 'good', rightChai: true, patienceLeft: c.left / c.patience, tipBonus });
+          score += coins; served++; st.stats.served++; trackMission(st, 'serve');
+          floatText(t('billiServed') + ' +' + coins, 'good');
+          c.pours = c.qty;
+          leave(c, true);
+          renderCombo();
+        }
+      }
       for (const c of seats) {
         if (!c) continue;
         if (freezeLeft <= 0) c.left -= dt;
@@ -321,6 +337,7 @@ export function renderServe(app, main) {
 
   function finish(stars) {
     ended = true;
+    if (challenge) return app.onChallengeResult(challenge, score);
     app.onLevelResult('serve', {
       win: stars > 0, stars, coins: Math.round(score * 0.25), score, level, perfects, served, boss: cfg.boss,
       nearMiss: V.nearMiss(score, cfg.targets), stories,
